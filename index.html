@@ -434,7 +434,7 @@ function keyLabel(p){
   const M={Space:'SPACE',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'SHIFT',ShiftRight:'SHIFT D',ControlLeft:'CTRL',ControlRight:'CTRL D',AltLeft:'ALT',AltRight:'ALT D',Tab:'TAB',Backquote:'`',Enter:'ENTER',Backspace:'⌫',CapsLock:'CAPS',Minus:'-',Equal:'=',Comma:',',Period:'.',Slash:'/',Semicolon:';',Quote:"'",BracketLeft:'[',BracketRight:']',Backslash:'\\'};
   return M[p]||p}
 function kmBuild(){REV={};let bad=false;KM_ACT.forEach(a=>{const p=physOf(a[0]);if(REV[p])bad=true;REV[p]=a[0]});if(bad){CFG.km={};REV={};KM_ACT.forEach(a=>{REV[a[0]]=a[0]})}}
-kmBuild();
+/* kmBuild() só roda no final do arquivo (kmApply), depois que CFG existe */
 function kmMsg(t){const e=$('kmMsg');if(e)e.textContent=t}
 function kmRender(){$('kmList').innerHTML=KM_ACT.map(a=>`<div class="row"><span>${a[1]}</span><div class="seg"><button data-l="${a[0]}" type="button"${kmCap===a[0]?' class="on"':''}>${kmCap===a[0]?'Aperte uma tecla…':keyLabel(physOf(a[0]))}</button></div></div>`).join('')}
 function updKeyHelp(){const L=l=>keyLabel(physOf(l));
