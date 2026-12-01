@@ -128,7 +128,7 @@ input[type=range]{width:min(200px,100%);accent-color:var(--on);touch-action:none
 <button class="mbtn" id="bSet" type="button">⚙ Configurações</button>
 </div>
 <p class="err" id="netInfo"></p>
-<p class="help">W A S D correm · SPACE pula · 1 AK-47 · 2 faca · C agacha · R recarrega<br>Mouse gira a câmera (encoste nas bordas para girar mais) · M-L atira · M-R mira de perto<br>Esc ou ☰ abre este menu. No celular use os botões na tela.</p>
+<p class="help"><span id="keyHelp">W A S D correm · SPACE pula · 1 AK-47 · 2 faca · C agacha · R recarrega</span><br>Mouse gira a câmera (encoste nas bordas para girar mais) · M-L atira · M-R mira de perto<br>Esc ou ☰ abre este menu. No celular use os botões na tela.</p>
 </div>
 <div id="vCreate" class="vw" hidden>
 <h2>👥 Criar sala</h2>
@@ -163,13 +163,16 @@ input[type=range]{width:min(200px,100%);accent-color:var(--on);touch-action:none
 </div>
 <div id="vSet" class="vw" hidden>
 <h2>⚙ Configurações</h2>
-<div class="row"><span>Visão da AK-47 <small style="opacity:.7;font-weight:600">(tecla V)</small></span><div class="seg" id="sCam"><button data-v="0">3ª pessoa</button><button data-v="1">1ª pessoa</button></div></div>
+<div class="row"><span>Visão da AK-47 <small style="opacity:.7;font-weight:600"><span id="camKey">(tecla V)</span></small></span><div class="seg" id="sCam"><button data-v="0">3ª pessoa</button><button data-v="1">1ª pessoa</button></div></div>
 <div class="row"><span>Qualidade gráfica</span><div class="seg" id="sQ"><button data-v="0">Baixa</button><button data-v="1">Média</button><button data-v="2">Alta</button></div></div>
 <div class="row"><span>Sombras</span><div class="seg" id="sSh"><button data-v="1">Ligadas</button><button data-v="0">Desligadas</button></div></div>
 <div class="row"><span>Mostrar FPS</span><div class="seg" id="sFps"><button data-v="1">Sim</button><button data-v="0">Não</button></div></div>
 <div class="row"><span>Limite de FPS</span><div class="seg" id="sCap"><button data-v="30">30</button><button data-v="60">60</button><button data-v="0">Livre</button></div></div>
 <div class="row"><span>Sensibilidade <b id="sensV">1.0</b></span><input type="range" id="sSens" min="0.4" max="2" step="0.1" value="1"></div>
 <div class="row"><span>FPS agora</span><b id="fpsNow">--</b></div>
+<div class="row"><span>🎮 Controles <small style="opacity:.7;font-weight:600">(teclado)</small></span><div class="seg"><button id="kmReset" type="button">Restaurar padrão</button></div></div>
+<div id="kmList"></div>
+<p class="help" id="kmMsg" style="margin-top:2px;min-height:18px">Toque em uma tecla e aperte a nova tecla no teclado. Esc cancela.</p>
 <div class="row"><span>🎁 Resgatar código</span><div style="display:flex;gap:6px;align-items:center"><input class="txt code" id="rdIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" autocomplete="off"><button class="mbtn" id="bRd" type="button">Resgatar</button></div></div>
 <p class="help" id="rdMsg" style="margin-top:2px;min-height:18px"></p>
 <p class="help" id="svWarn" hidden style="color:#ffd34d;opacity:1">⚠ Este navegador não está guardando dados desta página. Para manter suas skins, abra o arquivo pela pasta Downloads no Chrome (não pelo WhatsApp).</p>
@@ -421,9 +424,39 @@ document.querySelectorAll('.k').forEach(el=>{
   el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId)}catch(_){}setK(c,true)});
   ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>setK(c,false)));
 });
-const kc=e=>e.code==='ControlLeft'||e.code==='ShiftLeft'?'KeyC':e.code;
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const c=kc(e);if(c==='Digit1'||c==='Digit2'){selectWeapon(c==='Digit1'?'ak':'knife');return}if(tiles[c]){e.preventDefault();setK(c,true)}});
-addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;const c=kc(e);if(tiles[c]){e.preventDefault();setK(c,false)}});
+/* ===== Mapeamento de teclas (Configurações › Controles) ===== */
+const KM_ACT=[['KeyW','Frente'],['KeyS','Trás'],['KeyA','Esquerda'],['KeyD','Direita'],['Space','Pular'],['KeyC','Agachar'],['KeyR','Recarregar'],['Digit1','Arma: AK-47'],['Digit2','Arma: Faca'],['KeyV','Trocar visão (1ª/3ª pessoa)']];
+const kmName=l=>(KM_ACT.find(a=>a[0]===l)||[0,l])[1];
+const physOf=l=>(CFG.km&&typeof CFG.km[l]==='string'&&CFG.km[l])||l;
+let REV={},kmCap=null;
+function keyLabel(p){
+  if(/^Key[A-Z]$/.test(p))return p[3];if(/^Digit\d$/.test(p))return p[5];if(/^Numpad\d$/.test(p))return 'NUM '+p[6];
+  const M={Space:'SPACE',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'SHIFT',ShiftRight:'SHIFT D',ControlLeft:'CTRL',ControlRight:'CTRL D',AltLeft:'ALT',AltRight:'ALT D',Tab:'TAB',Backquote:'`',Enter:'ENTER',Backspace:'⌫',CapsLock:'CAPS',Minus:'-',Equal:'=',Comma:',',Period:'.',Slash:'/',Semicolon:';',Quote:"'",BracketLeft:'[',BracketRight:']',Backslash:'\\'};
+  return M[p]||p}
+function kmBuild(){REV={};let bad=false;KM_ACT.forEach(a=>{const p=physOf(a[0]);if(REV[p])bad=true;REV[p]=a[0]});if(bad){CFG.km={};REV={};KM_ACT.forEach(a=>{REV[a[0]]=a[0]})}}
+kmBuild();
+function kmMsg(t){const e=$('kmMsg');if(e)e.textContent=t}
+function kmRender(){$('kmList').innerHTML=KM_ACT.map(a=>`<div class="row"><span>${a[1]}</span><div class="seg"><button data-l="${a[0]}" type="button"${kmCap===a[0]?' class="on"':''}>${kmCap===a[0]?'Aperte uma tecla…':keyLabel(physOf(a[0]))}</button></div></div>`).join('')}
+function updKeyHelp(){const L=l=>keyLabel(physOf(l));
+  $('keyHelp').textContent=L('KeyW')+' '+L('KeyA')+' '+L('KeyS')+' '+L('KeyD')+' correm · '+L('Space')+' pula · '+L('Digit1')+' AK-47 · '+L('Digit2')+' faca · '+L('KeyC')+' agacha · '+L('KeyR')+' recarrega · '+L('KeyV')+' troca a visão';
+  $('camKey').textContent='(tecla '+L('KeyV')+')'}
+function kmApply(){kmBuild();kmRender();
+  ['KeyW','KeyA','KeyS','KeyD','Space','KeyC','KeyR'].forEach(l=>{if(tiles[l])tiles[l].textContent=keyLabel(physOf(l))});
+  $('slotAk').textContent=keyLabel(physOf('Digit1'))+' AK-47';$('slotKnife').textContent=keyLabel(physOf('Digit2'))+' FACA';updKeyHelp()}
+const kc=e=>{const p=e.code;if(REV[p])return REV[p];if((p==='ControlLeft'||p==='ShiftLeft')&&physOf('KeyC')==='KeyC')return 'KeyC';return null};
+/* captura da nova tecla: roda antes de tudo e engole a tecla */
+addEventListener('keydown',e=>{
+  if(!kmCap)return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  const l=kmCap,p=e.code;
+  if(p==='Escape'){kmCap=null;kmMsg('');kmRender();return}
+  if(!p||p==='Unidentified')return;
+  const old=physOf(l),other=REV[p],m=Object.assign({},CFG.km);
+  if(other&&other!==l)m[other]=old;
+  m[l]=p;Object.keys(m).forEach(k=>{if(m[k]===k)delete m[k]});
+  CFG.km=m;saveCfg();kmCap=null;kmApply();
+  kmMsg(other&&other!==l?kmName(l)+' = '+keyLabel(p)+' · '+kmName(other)+' passou para '+keyLabel(old):kmName(l)+' = '+keyLabel(p))},true);
+addEventListener('keydown',e=>{if(kmCap||(e.target&&e.target.tagName==='INPUT'))return;const c=kc(e);if(!c)return;if(c==='Digit1'||c==='Digit2'){selectWeapon(c==='Digit1'?'ak':'knife');return}if(tiles[c]){e.preventDefault();setK(c,true)}});
+addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;const c=kc(e);if(c&&tiles[c]){e.preventDefault();setK(c,false)}});
 addEventListener('blur',()=>Object.keys(tiles).forEach(k=>setK(k,false)));
 addEventListener('contextmenu',e=>e.preventDefault());
 let mx=null,my=null,mvT=0,yaw=0,pitch=0.05,paused=true,locked=false,wasLocked=false,lp=null,lx=0,ly=0,ac=null,sens=1;
@@ -721,9 +754,10 @@ function layoutAK(on,aim,dt){
   placeArm(armAR,hR,1.1);placeArm(armAL,hL,-1.1)}
 
 /* ===== Menu, configurações (gráfico/FPS) e skins ===== */
-const CFG={q:2,sh:1,fps:1,cap:0,sens:1,ks:0,as:0,cam:0,of:0,name:'',un:[]};
+const CFG={q:2,sh:1,fps:1,cap:0,sens:1,ks:0,as:0,cam:0,of:0,name:'',un:[],km:{}};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('roboAkCfg')||'{}'))}catch(_){}
 if(!Array.isArray(CFG.un))CFG.un=[];
+if(!CFG.km||typeof CFG.km!=='object'||Array.isArray(CFG.km))CFG.km={};
 /* ===== Salvamento em 3 lugares: localStorage + IndexedDB + cookie (as skins resgatadas sobrevivem se você fechar a página) ===== */
 function ckGet(){try{const m=document.cookie.match(/(?:^|; )roboAkUn=([^;]*)/);return m&&m[1]?m[1].split('.').map(Number).filter(n=>Number.isInteger(n)&&n>=0):[]}catch(_){return[]}}
 function ckSet(){try{document.cookie='roboAkUn='+CFG.un.join('.')+'; max-age=31536000; path=/; SameSite=Lax'}catch(_){}}
@@ -753,7 +787,7 @@ const updSh=seg('sSh','sh',applyGfx);
 seg('sFps','fps',applyGfx);
 seg('sCap','cap');
 const updCam=seg('sCam','cam',()=>selectWeapon(weapon));
-addEventListener('keydown',e=>{if(e.code==='KeyV'&&!paused&&!e.repeat){CFG.cam=CFG.cam?0:1;updCam();saveCfg();selectWeapon(weapon);msg.textContent=CFG.cam?'Visão: 1ª pessoa':'Visão: 3ª pessoa';msgT=1.2}});
+addEventListener('keydown',e=>{if(!kmCap&&REV[e.code]==='KeyV'&&!paused&&!e.repeat){CFG.cam=CFG.cam?0:1;updCam();saveCfg();selectWeapon(weapon);msg.textContent=CFG.cam?'Visão: 1ª pessoa':'Visão: 3ª pessoa';msgT=1.2}});
 const sRange=$('sSens');sRange.value=CFG.sens;sens=CFG.sens;$('sensV').textContent=(+CFG.sens).toFixed(1);
 sRange.addEventListener('input',()=>{CFG.sens=+sRange.value;sens=CFG.sens;$('sensV').textContent=CFG.sens.toFixed(1);saveCfg()});
 // Skins da faca (lâmina, fio, cabo, guarda) e da AK-47 (metal e madeira)
@@ -1164,6 +1198,10 @@ $('bEnter').addEventListener('click',beginMatch);
 $('bLeave').addEventListener('click',()=>quitRoom(''));
 /* --- resgatar código (ainda desativado: só a interface) --- */
 $('svWarn').hidden=storeOk;
+$('kmList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kmCap=b.dataset.l;kmMsg('Aperte a nova tecla para "'+kmName(kmCap)+'" (Esc cancela)');kmRender()});
+$('kmReset').addEventListener('click',()=>{CFG.km={};saveCfg();kmCap=null;kmApply();kmMsg('Controles restaurados para o padrão.')});
+document.addEventListener('pointerdown',e=>{if(kmCap&&!e.target.closest('#kmList')){kmCap=null;kmMsg('');kmRender()}});
+kmApply();
 rdHud();
 const REDEEM={};OF.forEach((o,i)=>{if(o.code)REDEEM[o.code]=i});
 function rdSay(t,c){const e=$('rdMsg');e.textContent=t;e.style.color=c||'';e.style.opacity=c?1:'';e.style.fontWeight=c?800:''}
