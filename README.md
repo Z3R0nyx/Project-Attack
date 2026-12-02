@@ -9,6 +9,6 @@ e +30 skins de armas
 | O jogo terá uma atualização de natal 
 com skins limited |
 
-| data para próximo Update de natal |
+| data para próximo Update |
 
-             |  dia 9 de dezembro |
+  | 9 de dezembro |
